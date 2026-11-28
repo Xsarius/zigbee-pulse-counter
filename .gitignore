@@ -1,0 +1,15 @@
+# build output
+build/
+build-*/
+firmware/tests/*/build/
+*.zigbee
+ota-out/
+
+# signing keys: never commit
+*.pem
+*.key
+
+# editors / OS
+.DS_Store
+.vscode/
+.idea/

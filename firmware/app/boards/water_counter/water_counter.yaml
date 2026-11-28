@@ -1,0 +1,13 @@
+identifier: water_counter
+name: Water meter Zigbee counter
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+ram: 256
+flash: 1024
+supported:
+  - gpio
+  - watchdog
+  - adc
+vendor: diy

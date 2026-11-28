@@ -1,0 +1,143 @@
+menu "Water counter application"
+
+config APP_PULSE_CONFIRM_MS
+	int "Pulse confirm window [ms]"
+	default 30
+	range 1 1000
+	help
+	  A closure must still be present this long after its first edge to be
+	  counted. Rejects spikes; must be shorter than the shortest real pulse.
+
+config APP_PULSE_RELEASE_MS
+	int "Pulse release window [ms]"
+	default 500
+	range 10 10000
+	help
+	  After a counted closure, the input must read open for this long without
+	  interruption before the next closure can be counted. Covers the slow
+	  (1M x 100nF) release edge and its chatter. Becomes a per-channel setting
+	  (release_ms) in v0.4.
+
+config APP_PULSE_LED_WINDOW_MIN
+	int "Flash LED on every pulse for N minutes after boot / button press (0 = never)"
+	default 10
+	help
+	  Wiring check at the meter: after boot or any button press the LED
+	  flashes once per counted pulse, then goes quiet to save the battery.
+
+config APP_ZB_LONG_POLL_MS
+	int "Zigbee long poll interval [ms]"
+	default 30000
+	range 1000 600000
+	help
+	  How often the sleepy end device asks its parent for queued messages
+	  when idle. Longer = less current, slower response to configuration
+	  from Zigbee2MQTT. Reports from the device are sent immediately anyway.
+
+config APP_ZB_TURBO_POLL_AFTER_JOIN_SEC
+	int "Fast polling after joining [s]"
+	default 180
+	help
+	  Poll quickly after (re)joining so the Zigbee2MQTT interview and
+	  reporting configuration complete without timeouts.
+
+config APP_ZB_TURBO_POLL_ON_PRESS_SEC
+	int "Fast polling after a short button press [s]"
+	default 60
+	help
+	  A short press while joined makes the device responsive for a while,
+	  e.g. to re-interview or reconfigure it from Zigbee2MQTT.
+
+config APP_ZB_REJOIN_RETRY_FIRST_S
+	int "First rejoin retry after giving up [s]"
+	default 300
+	range 10 86400
+	help
+	  zigbee_app_utils stops rejoining after ZIGBEE_DEV_REJOIN_TIMEOUT_MS and
+	  then waits for a button press. A device that has a network (not factory
+	  new) instead tries again after this delay, doubling it after every failed
+	  round up to APP_ZB_REJOIN_RETRY_MAX_S. Pulses are counted meanwhile.
+
+config APP_ZB_REJOIN_RETRY_MAX_S
+	int "Longest wait between rejoin retries [s]"
+	default 7200
+	range 10 86400
+
+config APP_FLOW_MAX_GAP_S
+	int "Longest pulse interval that still gives a flow [s]"
+	default 900
+	range 60 86400
+	help
+	  Flow = pulse value / time between two pulses. A longer interval counts as
+	  "no flow" (with 10 L pulses, 900 s = 0.67 L/min is the smallest flow shown).
+
+config APP_SAVE_EVERY_PULSES
+	int "Save counters to flash every N pulses"
+	default 10
+	range 1 1000
+	help
+	  Counters are written after this many unsaved pulses (all inputs
+	  together), or after APP_SAVE_MAX_INTERVAL_MIN, whichever is first.
+	  At most this many pulses are lost if the battery is pulled.
+
+config APP_SAVE_MAX_INTERVAL_MIN
+	int "Save unsaved counters at the latest after N minutes"
+	default 15
+	range 1 1440
+
+config APP_BATTERY_PERIOD_H
+	int "Battery measurement period [h]"
+	default 6
+	range 1 48
+
+config APP_BATTERY_QUIET_S
+	int "Measure the battery this long after joining / a button press [s]"
+	default 300
+	range 5 3600
+	help
+	  The cell sags while the radio is on and needs time to recover. Must be
+	  longer than the fast poll windows (APP_ZB_TURBO_POLL_AFTER_JOIN_SEC).
+
+config APP_BATTERY_LOW_MV
+	int "Low battery threshold [mV]"
+	default 2400
+	range 2000 3000
+	help
+	  Below this the device reports the battery alarm, saves counters and
+	  shows 5 fast flashes on a button press. Clears 100 mV above.
+
+config APP_WDT_TIMEOUT_S
+	int "Watchdog timeout [s]"
+	default 600
+	range 60 86400
+	help
+	  Reset when the work queue or the ZBOSS thread has been stuck this long.
+	  Must be at least three times APP_WDT_CHECK_S.
+
+config APP_WDT_CHECK_S
+	int "Watchdog liveness check period [s]"
+	default 120
+	range 10 3600
+
+config APP_OTA_MIN_BATTERY_MV
+	int "Minimum battery voltage to start an update [mV]"
+	default 2600
+	range 2000 3300
+	depends on ZIGBEE_FOTA
+	help
+	  Below this an offered update is declined. A running download is stopped
+	  once the battery is below APP_BATTERY_LOW_MV, also under load.
+
+config APP_OTA_CONFIRM_MIN
+	int "Revert a new image that has not rejoined after N minutes"
+	default 30
+	range 5 1440
+	depends on ZIGBEE_FOTA
+
+endmenu
+
+# As in the Zigbee add-on samples
+config MPSL_THREAD_COOP_PRIO
+	default 8
+
+source "Kconfig.zephyr"

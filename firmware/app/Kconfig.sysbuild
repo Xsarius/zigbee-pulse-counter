@@ -1,0 +1,8 @@
+# Sign with our own key, kept outside the repository. No fallback to MCUboot's public
+# demo key: without the key file the build fails. Another location:
+#   -DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE='"/path/to/key.pem"'
+config BOOT_SIGNATURE_KEY_FILE
+	string
+	default "$(HOME)/.water-counter/mcuboot-ec-p256.pem"
+
+source "${ZEPHYR_BASE}/share/sysbuild/Kconfig"

@@ -1,0 +1,122 @@
+/*
+ * Water meter Zigbee counter - nRF52840-QIAA (aQFN-73), CR2450 on VDD.
+ * Pin map: see README, "Hardware".
+ */
+
+/dts-v1/;
+#include <nordic/nrf52840_qiaa.dtsi>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/regulator/nrf5x.h>
+#include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+
+/ {
+	model = "Water meter Zigbee counter";
+	compatible = "diy,water-counter";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		/* D3 red, P0.13 (AD8), active high through R6 1k */
+		led0: led_0 {
+			gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+			label = "Status LED D3";
+		};
+	};
+
+	buttons {
+		compatible = "gpio-keys";
+		/* SW1 to GND, P1.06 (R24), internal pull-up */
+		button0: button_0 {
+			gpios = <&gpio1 6 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "SW1";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+
+	zephyr,user {
+		/*
+		 * Reed inputs: external 1M pull-up to VDD, 1k series, 100 nF to GND.
+		 * Reed closed = low = "active". No internal pull.
+		 * Falling edge (close) is fast; rising edge (release) takes ~0.3 s.
+		 */
+		reed-hot-gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;   /* REED_HOT,  P1.15 (A14), J1 pin 1 */
+		reed-cold-gpios = <&gpio0 29 GPIO_ACTIVE_LOW>;  /* REED_COLD, P0.29 (A10), J1 pin 3 */
+		/* battery = VDD, measured on the SAADC internal VDD input */
+		io-channels = <&adc 0>;
+	};
+
+	aliases {
+		led0 = &led0;
+		sw0 = &button0;
+		watchdog0 = &wdt0;
+	};
+};
+
+/* REG1 DC/DC is fitted (L2 10uH, L3 15nH, C16 47nF) */
+&reg1 {
+	regulator-initial-mode = <NRF5X_REG_MODE_DCDC>;
+};
+
+&gpiote {
+	status = "okay";
+};
+
+/* Wake on pin SENSE (PORT event) instead of GPIOTE IN channels: ~0 uA while waiting */
+&gpio0 {
+	status = "okay";
+	sense-edge-mask = <(1 << 29)>;
+};
+
+&gpio1 {
+	status = "okay";
+	sense-edge-mask = <((1 << 15) | (1 << 6))>;
+};
+
+&adc {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	/* VDD (= CR2450) via the SAADC internal VDD input: gain 1/6, 0.6 V ref -> 0..3.6 V */
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,input-positive = <NRF_SAADC_VDD>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <4>;
+	};
+};
+
+&wdt0 {
+	status = "okay";
+};
+
+&flash0 {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+	};
+};
+
+#include "../wc_partitions.dtsi"
+
+/* ZBOSS time source */
+/ {
+	chosen {
+		ncs,zigbee-timer = &timer2;
+	};
+};
+
+&timer2 {
+	status = "okay";
+};

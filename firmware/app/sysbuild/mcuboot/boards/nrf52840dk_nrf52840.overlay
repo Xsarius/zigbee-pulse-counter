@@ -1,0 +1,15 @@
+/*
+ * MCUboot must use exactly the same partitions as the application.
+ * (Our own board has them in its devicetree; the DK needs them overridden.)
+ */
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &storage_partition;
+#include "../../../boards/wc_partitions.dtsi"
+
+/ {
+	chosen {
+		zephyr,code-partition = &boot_partition;
+	};
+};

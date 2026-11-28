@@ -1,0 +1,5 @@
+board:
+  name: water_counter
+  full_name: Water meter Zigbee counter (nRF52840 QIAA)
+  socs:
+    - name: nrf52840

@@ -1,0 +1,54 @@
+/*
+ * Run the same firmware on an nRF52840 DK while the PCBs are in transit.
+ *   LED  -> DK LED1 (P0.13, same pin as on our board)
+ *   SW1  -> DK Button 1 (P0.11, via the DK's sw0 alias)
+ *   REED_HOT  -> DK Button 3 (P0.24)   press = "reed closed"
+ *   REED_COLD -> DK Button 4 (P0.25)
+ * The DK has no external pull-ups on these, so use the internal ones.
+ */
+
+/* Zigbee flash layout (ZBOSS NVRAM + product config) and ZBOSS timer, as in the add-on samples */
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &storage_partition;
+#include "wc_partitions.dtsi"
+#include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+
+/ {
+	chosen {
+		ncs,zigbee-timer = &timer2;
+	};
+
+	zephyr,user {
+		reed-hot-gpios = <&gpio0 24 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		reed-cold-gpios = <&gpio0 25 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		io-channels = <&adc 0>;
+	};
+};
+
+&gpio0 {
+	sense-edge-mask = <((1 << 11) | (1 << 24) | (1 << 25))>;
+};
+
+&timer2 {
+	status = "okay";
+};
+
+/* VDD measurement, same as on our board */
+&adc {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,input-positive = <NRF_SAADC_VDD>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <4>;
+	};
+};

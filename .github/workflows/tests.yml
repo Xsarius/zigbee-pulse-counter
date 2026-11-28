@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Host unit tests (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pulse state machine
+        run: make -C firmware/tests/pulse_fsm CC=${{ matrix.cc }}
+      - name: Channel configuration, totals, flow
+        run: make -C firmware/tests/channel CC=${{ matrix.cc }}
+      - name: Battery curve and save policy
+        run: make -C firmware/tests/policy CC=${{ matrix.cc }}
+
+  checks:
+    name: Converter and scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Zigbee2MQTT converter syntax
+        run: node --check firmware/ha/water_counter.mjs
+      - name: OTA index script syntax
+        run: python3 -m py_compile firmware/ha/make_ota_index.py

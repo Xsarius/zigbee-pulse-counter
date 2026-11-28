@@ -1,0 +1,45 @@
+/*
+ * Internal dual-slot flash layout (1 MB, no external flash).
+ *
+ *   0x00000  boot            32 KB   MCUboot (21 KB; cannot be updated over the air)
+ *   0x08000  slot0          476 KB   running image; one sector more than slot1,
+ *                                    as MCUboot swap-using-move needs
+ *   0x7F000  slot1          472 KB   OTA download
+ *   0xF5000  storage          8 KB   counters + channel config (same as v0.5)
+ *   0xF7000  zboss_nvram     32 KB   Zigbee network data      (same as v0.5)
+ *   0xFF000  product config   4 KB                            (same as v0.5)
+ */
+&flash0 {
+	partitions {
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x0 DT_SIZE_K(32)>;
+		};
+		slot0_partition: partition@8000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x8000 DT_SIZE_K(476)>;
+		};
+		slot1_partition: partition@7f000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-1";
+			reg = <0x7f000 DT_SIZE_K(472)>;
+		};
+		storage_partition: partition@f5000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0xf5000 DT_SIZE_K(8)>;
+		};
+		zboss_nvram: partition@f7000 {
+			compatible = "zephyr,mapped-partition";
+			label = "zboss-nvram";
+			reg = <0xf7000 DT_SIZE_K(32)>;
+		};
+		zboss_product_config: partition@ff000 {
+			compatible = "zephyr,mapped-partition";
+			label = "zboss-product-config";
+			reg = <0xff000 DT_SIZE_K(4)>;
+		};
+	};
+};
